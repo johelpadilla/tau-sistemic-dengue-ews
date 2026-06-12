@@ -1,0 +1,17 @@
+% Tabla generada por run_real_data_pipeline.py + post-procesado
+% Usar con \usepackage{booktabs}
+\begin{table}[h]
+\centering
+\caption{Comparación sistemática entre métodos proxy_realistic y full_ordinal para estimación de $\tau_s(k)$ en Iquitos y San Juan (DSIS). $\Delta\alpha$: anchura multifractal sobre $\Delta t$ (RECD); lead/prec/FAR con brotes reales detectados (umbral adaptativo); full_ordinal usa Kendall ponderado + embedding conjunto completo (incidencia incluida en vector de estado) + concordancia ordinal directa (match rate de patrones inducidos por el joint vs puros de incidencia).}
+\label{tab:proxy_vs_full_ordinal}
+\begin{tabular}{l l r r r r r r r r r}
+\toprule
+site & tau_method & n_steps & n_brotes & $\Delta\alpha$ & lead_t & lead_T & prec_t & prec_T & FAR_t & FAR_T \\
+\midrule
+iquitos & proxy_realistic & 156 & 6 & 0.435 & 1.5 & 1.0 & 0.333 & 0.333 & 0.000 & 0.000 \\
+iquitos & full_ordinal & 156 & 6 & 0.442 & 24.5 & 38.4 & 0.667 & 0.833 & 0.000 & 0.000 \\
+san_juan & proxy_realistic & 277 & 5 & 0.439 & 19.5 & 15.2 & 0.400 & 0.800 & 0.311 & 0.016 \\
+san_juan & full_ordinal & 277 & 5 & 0.454 & 12.7 & 12.8 & 0.600 & 0.800 & 0.000 & 0.016 \\
+\bottomrule
+\end{tabular}
+\end{table}

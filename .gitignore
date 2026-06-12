@@ -1,0 +1,88 @@
+# .gitignore for final_v1/ - frozen reproducible snapshot
+# Tau Sistémico (RECD) / early-warning signals on real dengue DSIS data (Iquitos & San Juan)
+#
+# Excludes all LaTeX/PDF build artifacts, Python caches, OS/IDE junk, archives and
+# virtualenvs. The single compiled PDF (manuscript/tau_sistemic_dengue_ews_preprint.pdf) is explicitly kept.
+# All other generated files (including any other .pdf) are ignored to ensure a clean repo.
+
+# LaTeX temporary and auxiliary files (including PDFs from pdflatex runs)
+*.aux
+*.log
+*.out
+*.toc
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.bbl
+*.blg
+*.bak
+*.nav
+*.snm
+*.vrb
+*.lof
+*.lot
+*.idx
+*.ind
+*.ilg
+*.pdf
+
+# Keep ONLY the final preprint PDF (the reproducible asset for the manuscript)
+!manuscript/tau_sistemic_dengue_ews_preprint.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*~
+*.sublime-project
+*.sublime-workspace
+
+# OS generated
+Thumbs.db
+ehthumbs.db
+
+# Archives and other generated files (not required for reproducibility of this snapshot)
+*.zip
+*.tar.gz
+*.tar
+*.gz
+*.7z
+
+# Environment / virtualenvs
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/

@@ -1,0 +1,2 @@
+site,tau_method,n_steps,n_brotes,delta_alpha,lead_t,lead_T,prec_t,prec_T,FAR_t,FAR_T
+san_juan,full_ordinal,277,5,0.4524,12.67,12.75,0.6,0.8,0.0,0.016

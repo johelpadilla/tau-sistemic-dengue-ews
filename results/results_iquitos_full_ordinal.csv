@@ -1,0 +1,2 @@
+site,tau_method,n_steps,n_brotes,delta_alpha,lead_t,lead_T,prec_t,prec_T,FAR_t,FAR_T
+iquitos,full_ordinal,156,6,0.4429,24.5,36.8,0.667,0.833,0.0,0.0

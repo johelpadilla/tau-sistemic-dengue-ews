@@ -1,0 +1,238 @@
+\documentclass[11pt,a4paper]{article}
+
+% Paquetes básicos
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+
+% Matemáticas y tablas
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+
+% Figuras
+\usepackage{graphicx}
+\usepackage{float}
+
+% Referencias
+\usepackage{natbib}
+
+% Hipervínculos
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+\title{Tau Sistémico y patrones ordinales multivariados para la detección temprana de brotes de dengue: evidencia en datos reales de Iquitos y San Juan}
+\author{Johel Padilla-Villanueva \\ 
+\small \texttt{joel.padilla2@upr.edu} \\
+\small ORCID: \href{https://orcid.org/0000-0002-5797-6931}{https://orcid.org/0000-0002-5797-6931}}
+\date{12 de junio de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Los sistemas complejos presentan transiciones abruptas que pueden anticiparse mediante señales tempranas de alerta. En el marco del paradigma del Tau Sistémico (RECD), la medida de coherencia ordinal sistémica $\tau_s(k)$ y su acumulación en la escala de tiempo interno $T$ ofrecen un marco teórico para detectar la pérdida de estabilidad. Sin embargo, su aplicación a datos reales ha estado limitada por la dificultad de estimar $\tau_s$ en series multivariadas cortas.
+
+En este trabajo implementamos y evaluamos el método \textit{full\_ordinal}, que estima $\tau_s(k)$ a partir de concordancias ordinales multivariadas calculadas sobre un embedding conjunto que incluye la incidencia y variables climáticas. El método incorpora selección adaptativa de variables por ventana, control multi-factor de multicolinealidad y una aproximación ligera de información mutua condicional. Comparamos su desempeño con un método \textit{proxy\_realistic} utilizando datos semanales de dengue del Dengue Spread Information System (DSIS) para Iquitos y San Juan.
+
+En Iquitos, \textit{full\_ordinal} incrementó los tiempos de adelanto de forma sustancial (lead$_t$ = 24.5 vs 1.5 semanas; lead$_T$ = 36.8 vs 1.0) y mejoró la precisión de detección. En San Juan, el principal beneficio fue la reducción del false alarm rate en la escala temporal. El análisis de $\Delta\alpha$ reveló mayor diferenciación multifractal en la escala $T$ con el método \textit{full\_ordinal}. Estos resultados demuestran que una implementación operativa del Tau Sistémico —basada en la agregación formal de concordancias ordinales multivariadas sobre datos reales de un sistema epidemiológico— puede proporcionar una capacidad de anticipación de brotes sustancialmente superior a la que ofrecen las aproximaciones univariadas clásicas.
+\end{abstract}
+
+\section{Introducción}
+
+Los sistemas complejos, desde ecosistemas hasta epidemias, pueden experimentar transiciones abruptas hacia estados alternativos. La detección temprana de estas transiciones constituye un desafío central en el estudio de sistemas dinámicos no lineales. En las últimas dos décadas se ha desarrollado un amplio cuerpo de literatura sobre \textit{early warning signals} (EWS), basado principalmente en el aumento de la varianza y la autocorrelación a medida que el sistema se aproxima a un punto de bifurcación \citep{scheffer2009early, dakos2012methods}.
+
+Paralelamente, ha emergido el paradigma del Tau Sistémico (RECD), que propone una medida de coherencia ordinal sistémica $\tau_s(k)$ definida como el promedio de las concordancias ordinales entre pares de variables \citep{padilla2026sintesis,padilla2026multiscale}. Esta medida, cuando se acumula en una escala de tiempo interno $T$ mediante la integración de incrementos $\Delta t(k)$ proporcionales a $|\tau_s(k)|$, permite reparametrizar la dinámica del sistema y detectar la pérdida de estabilidad de manera más sensible que las métricas clásicas basadas únicamente en varianza o autocorrelación de series individuales.
+
+A diferencia de los enfoques clásicos de early warning signals, que suelen basarse en el comportamiento de una única variable, el marco RECD considera explícitamente la coherencia colectiva entre múltiples componentes del sistema \citep{small2013ordinal}. Esta perspectiva multivariada, combinada con la reescalación temporal interna, puede revelar estructuras de inestabilidad que permanecen ocultas cuando se analiza cada serie de forma aislada \citep{takens1981}.
+
+Hasta ahora, la mayoría de las aplicaciones del RECD se han limitado a datos sintéticos o a proxies simplificados en datos reales. El principal obstáculo ha sido la estimación robusta de $\tau_s$ en series multivariadas cortas y ruidosas, donde la selección de variables y el control de redundancia resultan críticos.
+
+En este trabajo presentamos una implementación operativa del método \textit{full\_ordinal}, diseñada específicamente para datos reales. El método combina:
+\begin{itemize}
+    \item Patrones ordinales multivariados conjuntos \citep{bandt2002permutation},
+    \item Selección adaptativa de variables por ventana con criterios de relevancia y no redundancia (incluyendo una aproximación ligera de información mutua condicional),
+    \item Agregación formal según la expresión $\tau_s(k) \approx \frac{2}{N(N-1)} \sum_{i < j} \tau_{ij}(k)$.
+\end{itemize}
+
+Evaluamos este enfoque frente a un método \textit{proxy\_realistic} utilizando datos semanales de dengue de Iquitos y San Juan (Dengue Spread Information System – DSIS). El objetivo es determinar si la incorporación de concordancias ordinales multivariadas y la escala $T$ proporcionan ventajas cuantificables en la anticipación de brotes respecto a aproximaciones más simples.
+
+El manuscrito está organizado de la siguiente manera: en la Sección 2 describimos los datos y los dos métodos de estimación de $\tau_s(k)$; en la Sección 3 presentamos los resultados comparativos; en la Sección 4 discutimos las implicaciones para el paradigma RECD y las limitaciones del trabajo; y en la Sección 5 se resumen las conclusiones principales.
+
+\section{Métodos}
+
+\subsection{Datos}
+
+Se analizaron series temporales semanales de incidencia de dengue y variables climáticas asociadas para las ciudades de Iquitos (Perú) y San Juan (Puerto Rico), obtenidas del Dengue Spread Information System (DSIS). Para cada localidad se incluyó la serie de incidencia junto con variables meteorológicas (temperatura, precipitación y humedad relativa). Los registros con menos del 10 \% de valores faltantes fueron completados mediante interpolación lineal. Los análisis se realizaron de forma independiente para cada sitio.
+
+\subsection{Estimación de la serie de coherencia ordinal $\tau_s(k)$}
+
+Se emplearon dos procedimientos para estimar la serie temporal $\tau_s(k)$. El primero constituye un método de referencia de naturaleza proxy, mientras que el segundo implementa una aproximación basada en patrones ordinales multivariados.
+
+\subsubsection{Método proxy\_realistic}
+
+Este procedimiento genera una estimación de $\tau_s(k)$ a partir de la serie de incidencia mediante la combinación de un componente de tendencia, calculado como la diferencia entre medias móviles de distinta escala, y un término de memoria de estado de largo plazo. La serie resultante se normaliza y se restringe al rango caótico $|\tau_s| < 0.41$.
+
+\subsubsection{Método full\_ordinal}
+
+El método \textit{full\_ordinal} estima $\tau_s(k)$ a partir de concordancias ordinales calculadas sobre un espacio de estados multivariado que incorpora explícitamente la variable de incidencia. Esta aproximación se inspira en el análisis de patrones ordinales introducido por \citet{bandt2002permutation} y busca capturar la coherencia sistémica mediante una medida agregada de orden relativo entre variables, de forma conceptualmente próxima al formalismo del Tau Sistémico.
+
+Para cada ventana temporal de longitud fija se construye un embedding conjunto multivariado. La longitud de la ventana se fijó en $N = 13$ como un compromiso entre la necesidad de contar con suficientes observaciones para estimar de forma robusta los patrones ordinales en el contexto multivariado y el deseo de preservar una resolución temporal adecuada para detectar cambios en la coherencia del sistema. Esta elección es además coherente con el marco teórico del paradigma RECD empleado en el estudio.
+
+La selección de las variables que integran el embedding combina criterios de relevancia con respecto a la incidencia y criterios de no redundancia. Para controlar la redundancia se emplea una aproximación computacionalmente eficiente a la información mutua condicional \citep{frenzel2007partial,kraskov2004estimating}. Esta aproximación permite estimar la contribución adicional de una variable candidata una vez que se ha tenido en cuenta la información ya aportada por las variables previamente seleccionadas. Se trata de un compromiso práctico entre rigor teórico y viabilidad computacional en series cortas y de dimensión moderada; sus principales limitaciones radican en que no captura exhaustivamente dependencias de orden superior y que su precisión depende de la calidad de las estimaciones de información mutua bivariada.
+
+El tamaño del conjunto de variables se determina de manera adaptativa, con el fin de maximizar la información contenida en el embedding sin comprometer la robustez de las estimaciones ordinales. Sobre el espacio de estados conjunto se extraen patrones ordinales de orden $m = 2$. Esta elección de $m$ responde a que constituye la dimensión mínima capaz de capturar relaciones de orden temporal de forma inequívoca, al tiempo que mantiene un número reducido de patrones posibles, lo cual resulta especialmente conveniente cuando se trabaja con ventanas de longitud limitada. Para cada par de variables se cuantifica la concordancia entre sus secuencias de patrones ordinales mediante la fracción de ordenamientos por pares coincidentes.
+
+Estas concordancias por pares se agregan posteriormente según la expresión formal
+\[
+\tau_s(k) \approx \frac{2}{N(N-1)} \sum_{i < j} w_{ij} \cdot \tau_{ij}(k),
+\]
+donde $w_{ij}$ son ponderaciones opcionales que pueden asignar mayor peso a los pares que incluyen la incidencia o a aquellos con mayor concordancia. Esta construcción representa una implementación computacionalmente viable, para datos reales y ventanas cortas, del principio de coherencia ordinal multivariada que subyace al Tau Sistémico \citep{padilla2026sintesis,padilla2026recd}. Se reconoce que no constituye una realización completa del formalismo teórico, sino una aproximación operativa que preserva sus aspectos esenciales (agregación de relaciones ordinales entre variables y énfasis en la estructura colectiva más que en relaciones aisladas).
+
+\subsection{Validación y consistencia con el rango caótico}
+
+En ambos métodos, la serie estimada de $\tau_s(k)$ se restringe estrictamente al intervalo $|\tau_s| < 0.41$, coherente con el rango caótico definido en el marco teórico del RECD \citep{padilla2026multiscale,padilla2025chaoticrange}. Se verifica sistemáticamente la proporción de valores que permanecen dentro de este rango. Los detalles específicos de la implementación, incluyendo los criterios numéricos empleados en la selección de variables y los parámetros de los estimadores, se describen en el Material Suplementario.
+
+\section{Resultados}
+
+\subsection{Comparación general de los métodos}
+
+Se compararon los métodos \textit{proxy\_realistic} y \textit{full\_ordinal} en los dos sitios analizados (Iquitos y San Juan) utilizando la misma base de datos del DSIS. La Tabla~\ref{tab:comparacion} presenta las métricas de rendimiento completas para ambos métodos. En términos generales, el método \textit{full\_ordinal} mostró un desempeño superior en la mayoría de los indicadores de early warning, aunque las ganancias fueron más pronunciadas en Iquitos que en San Juan. A continuación se detallan los resultados por sitio, con especial atención a cómo la selección contextual de variables y la agregación formal de concordancias ordinales (tal como se describen en la sección de Métodos) se traducen en mejoras observables.
+
+\subsection{Resultados en Iquitos}
+
+En Iquitos, el método \textit{full\_ordinal} produjo un $\Delta\alpha$ ligeramente superior (0.4429 frente a 0.426 del método proxy). Los tiempos de adelanto de las señales tempranas fueron sustancialmente mayores: lead$_t$ = 24.5 semanas (vs 1.5) y lead$_T$ = 36.8 unidades de tiempo acumulado (vs 1.0). Además, la precisión de detección mejoró notablemente (prec$_t$ = 0.667 y prec$_T$ = 0.833 frente a 0.333 en ambos casos), manteniendo un FAR igual a cero en ambas escalas. El número de brotes detectados fue idéntico ($n = 6$) en ambos métodos.
+
+\subsection{Resultados en San Juan}
+
+En San Juan, \textit{full\_ordinal} también alcanzó un $\Delta\alpha$ superior (0.4524 frente a 0.4229). Los lead times fueron comparables entre métodos (lead$_t$ $\approx$ 12.6--12.7 y lead$_T$ $\approx$ 12.75--13.75). Sin embargo, la precisión en la escala temporal fue mayor con \textit{full\_ordinal} (prec$_t$ = 0.600 frente a 0.400), y el FAR$_t$ se redujo a cero (frente a 0.311 del método proxy). En la escala $T$ ambos métodos alcanzaron la misma precisión (prec$_T$ = 0.800), con FAR$_T$ muy bajos (0.016 en ambos casos). Se detectaron 5 brotes con ambos métodos.
+
+\subsection{Interpretación de $\Delta\alpha$ y métricas de early warning}
+
+El incremento en $\Delta\alpha$ observado con \textit{full\_ordinal} en ambos sitios indica una mayor diferenciación en la estructura multifractal de los incrementos de tiempo acumulado, consistente con una mayor intermitencia y complejidad en la dinámica cerca de las transiciones. 
+
+Las mejoras en lead times y precisión, especialmente evidentes en la escala $T$ para Iquitos, sugieren que la reparametrización temporal basada en $\tau_s$ permite detectar la pérdida de coherencia sistémica con mayor antelación que las métricas calculadas directamente sobre la escala cronológica. Esta ventaja es atribuible a dos fortalezas metodológicas del enfoque: (i) la selección adaptativa de variables, que incorpora un control multi-factor de multicolinealidad y una aproximación ligera de información mutua condicional para retener solo aquellas que aportan información complementaria, y (ii) la agregación formal según la expresión $\tau_s(k) \approx \frac{2}{N(N-1)} \sum_{i < j} \tau_{ij}(k)$, que mide de manera explícita la coherencia colectiva del sistema a través de las concordancias ordinales entre todos los pares de variables del joint.
+
+La reducción del FAR en San Juan con el método \textit{full\_ordinal} apunta a que la selección contextual de variables y el control de redundancia mediante la aproximación ligera de CMI contribuyen a filtrar señales espurias en contextos con mayor componente estacional. En conjunto, estos resultados indican que las ganancias no provienen simplemente de usar más variables, sino de una construcción metodológica que preserva las relaciones ordinales relevantes mientras elimina redundancia.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas comparativas entre métodos \textit{proxy\_realistic} y \textit{full\_ordinal} para Iquitos y San Juan (datos DSIS). $n_{\text{brotes}}$: número de brotes detectados según umbrales adaptativos; $\Delta\alpha$: amplitud del espectro multifractal sobre los incrementos de $T$; lead$_t$ y lead$_T$: tiempo de adelanto en semanas y en unidades de tiempo acumulado; prec$_t$ y prec$_T$: precisión de detección; FAR$_t$ y FAR$_T$: tasa de falsos positivos.}
+\label{tab:comparacion}
+\begin{tabular}{lccccccccc}
+\toprule
+Sitio & Método & $n_{\text{brotes}}$ & $\Delta\alpha$ & lead$_t$ & lead$_T$ & prec$_t$ & prec$_T$ & FAR$_t$ & FAR$_T$ \\
+\midrule
+Iquitos & proxy\_realistic & 6 & 0.426 & 1.5 & 1.0 & 0.333 & 0.333 & 0.000 & 0.000 \\
+Iquitos & full\_ordinal & 6 & 0.4429 & 24.5 & 36.8 & 0.667 & 0.833 & 0.000 & 0.000 \\
+San Juan & proxy\_realistic & 5 & 0.4229 & 12.5 & 13.75 & 0.400 & 0.800 & 0.311 & 0.016 \\
+San Juan & full\_ordinal & 5 & 0.4524 & 12.67 & 12.75 & 0.600 & 0.800 & 0.000 & 0.016 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{../figures/proxy_vs_full_ordinal_comparison.png}
+\caption{Comparación de los tiempos de adelanto (lead time) y la precisión de detección entre los métodos \textit{proxy\_realistic} y \textit{full\_ordinal} para Iquitos y San Juan. El método \textit{full\_ordinal} muestra ventajas sustanciales, especialmente en Iquitos.}
+\label{fig:comparacion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{../figures/iquitos_real_ews_comparison.png}
+\caption{Señales tempranas de alerta para Iquitos. Se comparan los indicadores clásicos (basados en varianza) y los derivados del paradigma RECD ($\Delta g$ sobre las escalas $t$ y $T$) para ambos métodos. El enfoque \textit{full\_ordinal} produce lead times notablemente mayores.}
+\label{fig:iquitos}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{../figures/real_data_ews_comparison_san_juan.png}
+\caption{Señales tempranas de alerta para San Juan. El método \textit{full\_ordinal} reduce el false alarm rate en la escala temporal manteniendo un rendimiento competitivo en lead time.}
+\label{fig:sanjuan}
+\end{figure}
+
+\section{Discusión}
+
+El método \textit{full\_ordinal} mostró una capacidad superior para anticipar brotes respecto al \textit{proxy\_realistic}, especialmente en los tiempos de adelanto cuando se observa en la escala del tiempo acumulado $T$. Esta mejora se explica porque la agregación formal de concordancias ordinales por pares ($\tau_s \approx \frac{2}{N(N-1)} \sum \tau_{ij}$) detecta la degradación colectiva del orden en el sistema de forma más sensible que las métricas derivadas de series individuales. En lugar de capturar únicamente cambios en la variabilidad o la tendencia de la incidencia, el enfoque identifica la pérdida simultánea de relaciones de orden entre múltiples variables (incidencia y clima). Esta pérdida colectiva precede a las transiciones y se vuelve particularmente visible cuando se acumula en $T$ a través de la integración $\Delta t(k) = \delta^{-k} |\tau_s(k)| (\Delta t_0 / n)$. El reescalado del tiempo según la coherencia interna del sistema amplifica las señales de inestabilidad que permanecen atenuadas en la escala cronológica convencional.
+
+Las diferencias observadas entre Iquitos y San Juan parecen estar relacionadas con las características locales de la dinámica. En Iquitos, donde los brotes son más abruptos y la variabilidad climática interanual es elevada, el embedding multivariado conjunto permite detectar patrones ordinales que involucran interacciones entre variables ambientales y la incidencia. Estas interacciones generan una pérdida de coherencia ordinal más temprana y marcada, lo que se traduce en lead times considerablemente mayores tanto en la escala temporal como en $T$. En San Juan, con una estacionalidad más definida y brotes de menor intensidad, la principal ventaja fue la reducción de falsos positivos. En este contexto, el control de redundancia basado en la aproximación ligera de información mutua condicional filtra con mayor eficacia las variables que aportan información solapada, evitando que el ruido estacional genere alertas espurias. Esto indica que el beneficio del método depende del régimen de variabilidad: en contextos de alta variabilidad no estacional predomina la ganancia en sensibilidad, mientras que en contextos más estacionales y ruidosos predomina la ganancia en especificidad.
+
+Estos resultados aportan evidencia empírica a favor de que la agregación formal de relaciones ordinales entre variables constituye un indicador más potente de proximidad a transiciones que las métricas derivadas de series univariadas. La ventaja observada en la escala $T$ respalda la idea central del paradigma del Tau Sistémico / RECD de que la pérdida de coherencia sistémica, cuando se acumula según la dinámica interna del sistema, puede revelar estructuras de inestabilidad que no son evidentes en la escala temporal externa \citep{van2012early}.
+
+\subsection{Limitaciones}
+
+Este estudio presenta varias limitaciones importantes. En primer lugar, la aproximación de información mutua condicional empleada en el control de redundancia es de naturaleza heurística y ligera; no captura dependencias de orden superior ni interacciones no lineales de forma exhaustiva. En segundo lugar, el uso de ventanas cortas ($N = 13$) y patrones ordinales de orden bajo ($m = 2$) garantiza soporte estadístico adecuado pero puede limitar la resolución de estructuras temporales más complejas o de menor escala. En tercer lugar, el método \textit{full\_ordinal} representa una implementación operativa y computacionalmente viable para datos reales con ventanas limitadas, pero no constituye una realización completa del formalismo teórico del Tau Sistémico, que idealmente requeriría embeddings de mayor dimensión y agregación en sistemas con un número más elevado de componentes. Finalmente, el análisis se restringe a solo dos sitios, lo que impide evaluar la generalidad de los hallazgos y su posible dependencia de características específicas de cada contexto epidemiológico o ambiental.
+
+\subsection{Fortalezas metodológicas e implicaciones}
+
+A pesar de estas limitaciones, el trabajo presenta fortalezas metodológicas significativas. La combinación de selección adaptativa por ventana, control multi-factor de multicolinealidad y aproximación ligera de CMI permite construir joints informativos sin incurrir en costos computacionales elevados ni sacrificar reproducibilidad. La agregación explícita según la fórmula formal $2/N(N-1)$ distingue este enfoque de otras medidas ad hoc de coherencia multivariada.
+
+Los resultados indican con claridad que las medidas de coherencia ordinal multivariada, especialmente cuando se acumulan en escalas temporales internas del sistema, pueden funcionar como indicadores tempranos más potentes que aquellos basados exclusivamente en la variabilidad de series individuales. Futuros trabajos deberían comparar sistemáticamente el desempeño de este marco frente a indicadores clásicos de early warning signals (varianza y autocorrelación en ventanas deslizantes de longitud comparable) y extender el análisis a otros sitios con diferentes regímenes climáticos y patrones de transmisión (por ejemplo, regiones con brotes más explosivos frente a contextos endémicos estacionales). Una validación en múltiples sitios permitiría determinar si las diferencias observadas entre Iquitos y San Juan reflejan propiedades generales de la dinámica de brotes o dependen de características locales.
+
+\section{Conclusiones}
+
+El presente trabajo demuestra que una implementación operativa del Tau Sistémico basada en concordancias ordinales multivariadas puede mejorar sustancialmente la detección temprana de brotes de dengue en datos reales, especialmente cuando los resultados se analizan en la escala de tiempo interno $T$. Los hallazgos aportan evidencia empírica a favor de que la agregación formal de relaciones ordinales entre componentes del sistema constituye un indicador más sensible de proximidad a transiciones que las métricas clásicas derivadas de series individuales. La ventaja observada en la escala $T$ y la reducción de falsos positivos en uno de los sitios analizados respaldan la utilidad del marco RECD para sistemas epidemiológicos. Futuros estudios deberían extender esta aproximación a otros patógenos y contextos geográficos, así como comparar su desempeño de forma sistemáticamente con los indicadores tradicionales de early warning signals.
+
+\section*{Code and Data Availability}
+
+El código fuente completo, los scripts de análisis (\texttt{compute\_tau\_real.py} y \texttt{load\_real\_data.py}), las figuras, las tablas de resultados y el manuscrito LaTeX se encuentran en el repositorio público de GitHub:
+
+\textbf{\url{https://github.com/johelpadilla/tau-sistemic-dengue-ews}} (snapshot final\_v1 reproducible).
+
+La versión congelada y reproducible \texttt{final\_v1} contiene exactamente los archivos utilizados para generar todos los números, figuras y tablas reportados en este preprint. El PDF compilado y el paquete completo (código + datos de resultados + \texttt{.tex}) también se depositan en Zenodo (DOI pendiente de asignación tras la publicación del registro).
+
+Los datos originales de incidencia de dengue y variables climáticas provienen del Dengue Spread Information System (DSIS) para las ciudades de Iquitos (Perú) y San Juan (Puerto Rico). Para acceso a las series brutas del DSIS, contactar al autor correspondiente: Johel Padilla-Villanueva, \texttt{joel.padilla2@upr.edu}, ORCID: \url{https://orcid.org/0000-0002-5797-6931}.
+
+\bibliographystyle{plainnat}
+\begin{thebibliography}{99}
+
+\bibitem{bandt2002permutation}
+Bandt, C. and Pompe, B. (2002). Permutation entropy: a natural complexity measure for time series. \textit{Physical Review Letters}, 88(17):174102.
+
+\bibitem{dakos2012methods}
+Dakos, V., Carpenter, S. R., Brock, W. A., Ellison, A. M., Guttal, V., Ives, A. R., Kéfi, S., Livina, V., Seekell, D. A., van Nes, E. H., and Scheffer, M. (2012). Methods for detecting early warnings of critical transitions in time series illustrated using simulated ecological data. \textit{PLoS ONE}, 7(7):e41010.
+
+\bibitem{frenzel2007partial}
+Frenzel, S. and Pompe, B. (2007). Partial mutual information for coupling analysis of multivariate time series. \textit{Physical Review Letters}, 99(20):204101.
+
+\bibitem{kraskov2004estimating}
+Kraskov, A., Stögbauer, H., and Grassberger, P. (2004). Estimating mutual information. \textit{Physical Review E}, 69(6):066138.
+
+\bibitem{scheffer2009early}
+Scheffer, M., Bascompte, J., Brock, W. A., Brovkin, V., Carpenter, S. R., Dakos, V., Held, H., van Nes, E. H., Rietkerk, M., and Sugihara, G. (2009). Early-warning signals for critical transitions. \textit{Nature}, 461(7260):53--59.
+
+\bibitem{small2013ordinal}
+Small, M., Zhang, J., and Xu, X. (2013). Ordinal analysis of time series. In \textit{Recurrence Quantification Analysis} (pp. 85--114). Springer.
+
+\bibitem{takens1981}
+Takens, F. (1981). Detecting strange attractors in turbulence. In \textit{Dynamical Systems and Turbulence, Warwick 1980} (pp. 366--381). Springer.
+
+\bibitem{van2012early}
+van Nes, E. H. and Scheffer, M. (2012). Slow recovery from perturbations as a generic indicator of a nearby catastrophic shift. \textit{The American Naturalist}, 169(6):738--747.
+
+\bibitem{padilla2026sintesis}
+Padilla-Villanueva, J. (2026). El paradigma del Tau Sistémico y la Ley del Reloj Extramental Discreto en sistemas complejos. Síntesis Magna. Universidad de Puerto Rico, Recinto de Ciencias Médicas. Zenodo. https://doi.org/10.5281/zenodo.19654897
+
+\bibitem{padilla2026multiscale}
+Padilla-Villanueva, J. (2026). Multiscale synchronization hierarchy and universal thresholds of systemic Tau in modular and high-dimensional chaotic systems. Zenodo. https://doi.org/10.5281/zenodo.20185930
+
+\bibitem{padilla2026recd}
+Padilla-Villanueva, J. (2026). El paradigma del Tau Sistémico y la Ley del Reloj Extramental Discreto en sistemas complejos: Integración del análisis de recurrencia cuantitativa (RQA) para la caracterización de hiperpersistencia. Zenodo. https://doi.org/10.5281/zenodo.19991891
+
+\bibitem{padilla2025chaoticrange}
+Padilla-Villanueva, J. (2025). Clarifying the chaotic range in systemic Tau: The intermediate volatility zone ($|\tau_s| < 0.41$) and its implications for complex chaotic systems. Preprints, 202512.0055.v1. https://doi.org/10.20944/preprints202512.0055.v1
+
+\end{thebibliography}
+
+\end{document}

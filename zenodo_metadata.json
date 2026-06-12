@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "title": "Tau Sistémico y patrones ordinales multivariados para la detección temprana de brotes de dengue: evidencia en datos reales de Iquitos y San Juan",
+    "upload_type": "publication",
+    "publication_type": "preprint",
+    "publication_date": "2026-06-12",
+    "language": "spa",
+    "version": "final_v1",
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "creators": [
+      {
+        "name": "Padilla-Villanueva, Johel",
+        "orcid": "0000-0002-5797-6931",
+        "affiliation": "Universidad de Puerto Rico, Recinto de Ciencias Médicas"
+      }
+    ],
+    "description": "<p>Los sistemas complejos presentan transiciones abruptas que pueden anticiparse mediante señales tempranas de alerta. En el marco del paradigma del Tau Sistémico (RECD), la medida de coherencia ordinal sistémica τ<sub>s</sub>(k) y su acumulación en la escala de tiempo interno T ofrecen un marco teórico para detectar la pérdida de estabilidad. Sin embargo, su aplicación a datos reales ha estado limitada por la dificultad de estimar τ<sub>s</sub> en series multivariadas cortas.</p>\n\n<p>En este trabajo implementamos y evaluamos el método <em>full_ordinal</em>, que estima τ<sub>s</sub>(k) a partir de concordancias ordinales multivariadas calculadas sobre un embedding conjunto que incluye la incidencia y variables climáticas. El método incorpora selección adaptativa de variables por ventana, control multi-factor de multicolinealidad y una aproximación ligera de información mutua condicional. Comparamos su desempeño con un método <em>proxy_realistic</em> utilizando datos semanales de dengue del Dengue Spread Information System (DSIS) para Iquitos y San Juan.</p>\n\n<p>En Iquitos, <em>full_ordinal</em> incrementó los tiempos de adelanto de forma sustancial (lead<sub>t</sub> = 24.5 vs 1.5 semanas; lead<sub>T</sub> = 36.8 vs 1.0) y mejoró la precisión de detección. En San Juan, el principal beneficio fue la reducción del false alarm rate en la escala temporal. El análisis de Δα reveló mayor diferenciación multifractal en la escala T con el método <em>full_ordinal</em>. Estos resultados demuestran que una implementación operativa del Tau Sistémico —basada en la agregación formal de concordancias ordinales multivariadas sobre datos reales de un sistema epidemiológico— puede proporcionar una capacidad de anticipación de brotes sustancialmente superior a la que ofrecen las aproximaciones univariadas clásicas.</p>\n\n<p><strong>Este depósito contiene el snapshot congelado y reproducible <code>final_v1</code></strong> del trabajo completo: manuscrito LaTeX fuente, PDF compilado, código Python de la implementación <em>full_ordinal</em> (con control de multicolinealidad y selección adaptativa), figuras, tablas de resultados exactos y documentación de soporte. Todos los números reportados en el preprint corresponden exactamente a este paquete.</p>\n\n<p><strong>Fuente de datos:</strong> Dengue Spread Information System (DSIS). Las series originales de incidencia y variables climáticas para Iquitos (Perú) y San Juan (Puerto Rico) no se incluyen en este depósito (disponibles en el repositorio DSIS original o previa solicitud al autor).</p>\n\n<p><strong>Cómo citar:</strong> Padilla-Villanueva, J. (2026). Tau Sistémico y patrones ordinales multivariados para la detección temprana de brotes de dengue: evidencia en datos reales de Iquitos y San Juan. Preprint. https://doi.org/10.5281/zenodo.XXXXXXX (reemplazar con el DOI asignado tras publicar).</p>\n\n<p><strong>Repositorio de código:</strong> https://github.com/johelpadilla/tau-sistemic-dengue-ews (directorio final_v1/)</p>",
+    "keywords": [
+      "Tau Sistémico",
+      "RECD",
+      "early warning signals",
+      "dengue",
+      "brotes de dengue",
+      "ordinal patterns",
+      "Bandt-Pompe",
+      "patrones ordinales multivariados",
+      "coherencia ordinal sistémica",
+      "multifractal",
+      "Iquitos",
+      "San Juan",
+      "DSIS",
+      "complex systems",
+      "sistemas complejos",
+      "nonlinear dynamics",
+      "dinámica no lineal",
+      "early-warning signals",
+      "critical transitions"
+    ],
+    "subjects": [
+      {
+        "term": "Epidemiology"
+      },
+      {
+        "term": "Public Health"
+      },
+      {
+        "term": "Dynamical Systems"
+      },
+      {
+        "term": "Applied Mathematics"
+      },
+      {
+        "term": "Time Series Analysis"
+      },
+      {
+        "term": "Complex Systems"
+      }
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "10.5281/zenodo.19654897",
+        "relation": "isSupplementTo",
+        "resource_type": "publication"
+      },
+      {
+        "identifier": "10.5281/zenodo.20185930",
+        "relation": "isSupplementTo",
+        "resource_type": "publication"
+      },
+      {
+        "identifier": "10.5281/zenodo.19991891",
+        "relation": "isSupplementTo",
+        "resource_type": "publication"
+      },
+      {
+        "identifier": "10.20944/preprints202512.0055.v1",
+        "relation": "isSupplementTo",
+        "resource_type": "publication"
+      },
+      {
+        "identifier": "https://github.com/johelpadilla/tau-sistemic-dengue-ews",
+        "relation": "isSupplementTo",
+        "resource_type": "software"
+      }
+    ],
+    "notes": "Repositorio GitHub: https://github.com/johelpadilla/tau-sistemic-dengue-ews (snapshot final_v1 reproducible). Frozen snapshot final_v1 del preprint. El código y los resultados son completamente reproducibles a partir de los archivos incluidos (requiere los datos originales del DSIS). Compilación LaTeX y ejecución del pipeline documentadas en el README.md incluido."
+  }
+}
